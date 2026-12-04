@@ -15,6 +15,7 @@ from dotenv import load_dotenv
 
 # Build paths inside the project like this: os.path.join(BASE_DIR, ...)
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+load_dotenv(os.path.join(BASE_DIR, ".env.local"))
 load_dotenv(os.path.join(BASE_DIR, ".env"))
 
 
@@ -102,7 +103,12 @@ import dj_database_url
 DATABASE_URL = os.environ.get("DATABASE_URL")
 if DATABASE_URL:
     DATABASES = {
-        "default": dj_database_url.parse(DATABASE_URL, conn_max_age=600),
+        "default": dj_database_url.parse(
+            DATABASE_URL,
+            conn_max_age=300,
+            conn_health_checks=True,
+            disable_server_side_cursors=True,
+        ),
     }
 else:
     DATABASES = {
