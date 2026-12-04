@@ -12,6 +12,7 @@ https://docs.djangoproject.com/en/3.0/ref/settings/
 
 import os
 from dotenv import load_dotenv
+from django.core.exceptions import ImproperlyConfigured
 
 # Build paths inside the project like this: os.path.join(BASE_DIR, ...)
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -157,6 +158,10 @@ USE_TZ = True
 
 STATIC_URL = '/static/'
 STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
+NEON_OBJECT_STORAGE_ENABLED = (
+    os.environ.get("NEON_OBJECT_STORAGE_ENABLED", "false").strip().lower()
+    in {"1", "true", "yes"}
+)
 STORAGES = {
     "default": {
         "BACKEND": "django.core.files.storage.FileSystemStorage",
@@ -165,6 +170,39 @@ STORAGES = {
         "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
     },
 }
+
+if NEON_OBJECT_STORAGE_ENABLED:
+    neon_storage_environment = {
+        "AWS_STORAGE_BUCKET_NAME": os.environ.get("AWS_STORAGE_BUCKET_NAME"),
+        "AWS_ENDPOINT_URL_S3": os.environ.get("AWS_ENDPOINT_URL_S3"),
+        "AWS_REGION": os.environ.get("AWS_REGION"),
+        "AWS_ACCESS_KEY_ID": os.environ.get("AWS_ACCESS_KEY_ID"),
+        "AWS_SECRET_ACCESS_KEY": os.environ.get("AWS_SECRET_ACCESS_KEY"),
+    }
+    missing_storage_settings = [
+        setting for setting, value in neon_storage_environment.items() if not value
+    ]
+    if missing_storage_settings:
+        raise ImproperlyConfigured(
+            "Neon Object Storage is enabled but these environment variables are "
+            f"missing: {', '.join(missing_storage_settings)}"
+        )
+
+    STORAGES["default"] = {
+        "BACKEND": "storages.backends.s3.S3Storage",
+        "OPTIONS": {
+            "bucket_name": neon_storage_environment["AWS_STORAGE_BUCKET_NAME"],
+            "endpoint_url": neon_storage_environment["AWS_ENDPOINT_URL_S3"],
+            "region_name": neon_storage_environment["AWS_REGION"],
+            "access_key": neon_storage_environment["AWS_ACCESS_KEY_ID"],
+            "secret_key": neon_storage_environment["AWS_SECRET_ACCESS_KEY"],
+            "addressing_style": "path",
+            "signature_version": "s3v4",
+            "querystring_auth": True,
+            "querystring_expire": 3600,
+            "file_overwrite": False,
+        },
+    }
 
 MEDIA_URL = '/images/'
 

@@ -19,7 +19,11 @@
 			<hr>
 			<h3 style="text-align: center">Account Settings</h3>
 			<hr>
-			<img class="profile-pic" src="{{request.user.customer.profile_pic.url}}" >
+			{% if request.user.customer.profile_pic and request.user.customer.profile_pic.name != "profile1.png" %}
+				<img class="profile-pic" src="{{ request.user.customer.profile_pic.url }}">
+			{% else %}
+				<img class="profile-pic" src="{% static 'images/profile1.png' %}">
+			{% endif %}
 		
 		</div>
 	</div>
