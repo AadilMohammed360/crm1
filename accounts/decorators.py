@@ -1,4 +1,4 @@
-from django.http import HttpResponse
+from django.http import HttpResponse, HttpResponseForbidden
 from django.shortcuts import redirect
 
 def unauthenticated_user(view_func):
@@ -27,14 +27,12 @@ def allowed_users(allowed_roles=[]):
 
 def admin_only(view_func):
 	def wrapper_function(request, *args, **kwargs):
-		group = None
-		if request.user.groups.exists():
-			group = request.user.groups.all()[0].name
+		if request.user.is_superuser or request.user.groups.filter(name='admin').exists():
+			return view_func(request, *args, **kwargs)
 
-		if group == 'customer':
+		if request.user.groups.filter(name='customer').exists():
 			return redirect('user-page')
 
-		if group == 'admin':
-			return view_func(request, *args, **kwargs)
+		return HttpResponseForbidden('You are not authorized to view this page')
 
 	return wrapper_function
