@@ -165,7 +165,7 @@ For this project, the user signal creates missing role groups: new superusers re
 1. Open the Render URL and confirm the page responds over HTTPS.
 2. Test the login/admin URL with the production account created against Neon. If login fails, verify the Render `DATABASE_URL` points to the same Neon project where the account was created.
 3. Check that static CSS/images load and that database-backed pages work.
-4. Review Render logs and resolve Django errors. Run `python manage.py check --deploy` with production settings when possible; review any warnings rather than blindly ignoring them.
+4. Review Render application logs and resolve Django errors. This project's `LOGGING` setting sends Django request exceptions to the service log without enabling `DEBUG`. Run `python manage.py check --deploy` with production settings when possible; review any warnings rather than blindly ignoring them.
 5. Remember that migrations preserve schema, not records. Render's local filesystem is not durable storage for user-uploaded media; use persistent/object storage for files that must survive redeploys.
 
 ## Quick reference
